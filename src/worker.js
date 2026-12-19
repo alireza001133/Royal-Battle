@@ -56,6 +56,11 @@ export class Game {
       if (o.l >= (o.t == 'hq' ? 10 : hq(q) + 2)) return E(o.t == 'hq' ? 'به حداکثر سطح رسیده' : 'اول مقر را ارتقا دهید');
       const cost = Math.ceil(B[o.t].c * (o.l + 1) * c.cost); if (q.gold < cost) return E('طلا کافی نیست');
       q.gold -= cost; o.l++;
+    } else if (p == 'move') {
+      const o = q.b.find(y => y.id == b.bid), x = b.x | 0, z = b.z | 0;
+      if (!o) return E('ساختمان پیدا نشد');
+      if (x < 0 || z < 0 || x > 9 || z > 9 || q.b.some(y => y.x == x && y.z == z)) return E('اینجا جا نیست');
+      o.x = x; o.z = z;
     } else if (p == 'raid') {
       const n = Date.now(); if (n < q.raid) return E('نیروها استراحت می‌کنند: ' + Math.ceil((q.raid - n) / 1e3) + ' ثانیه');
       const a = sum(q, 'a'); if (!a) return E('اول پادگان یا موشک‌انداز بسازید');
@@ -63,8 +68,10 @@ export class Game {
       const v = o[Math.random() * o.length | 0]; tick(v, c);
       const d = sum(v, 'd') + 10 * hq(v), win = a * (0.7 + Math.random() * 0.6) > d;
       const loot = win ? Math.floor(Math.min(v.gold * .25, 300 * hq(q))) : 0;
+      const vb = v.b.map(o => ({ ...o })); let dead = [];
+      if (win) { dead = v.b.filter(o => o.t != 'hq').sort(() => Math.random() - .5).slice(0, 2).map(o => o.id); v.b = v.b.filter(o => !dead.includes(o.id)); }
       q.raid = n + 30000; q.gold += loot; v.gold -= loot; q.tr = Math.max(0, q.tr + (win ? 12 : -4)); await put(v);
-      extra = { raid: { win, loot, vs: v.name, clan: v.clan, a, d } };
+      extra = { raid: { win, loot, vs: v.name, clan: v.clan, a, d, vb, dead } };
     } else if (p != 'state') return E('درخواست نامعتبر');
     await put(q); return J({ ...view(q, c), ...extra });
   }
