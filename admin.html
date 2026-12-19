@@ -1,0 +1,20 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پنل مدیریت</title>
+<style>body{font-family:system-ui,sans-serif;background:#06180d;color:#f6efd8;padding:14px;max-width:780px;margin:auto}input,button{font:inherit;padding:6px 10px;margin:3px;border-radius:8px;border:1px solid #e7b94a;background:#0f3d22;color:#f6efd8}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #1c6b3c;text-align:right}.w{overflow-x:auto}</style>
+<h2>پنل مدیریت Royal Battle</h2>
+<div id="lg"><input id="pw" type="password" placeholder="رمز ادمین"><button onclick="go()">ورود</button></div>
+<div id="ap" hidden>
+<h3>تنظیمات بازی</h3>
+<label>ضریب تولید طلا <input id="rate" type="number" step="0.1" style="width:80px"></label>
+<label>ضریب قیمت‌ها <input id="cost" type="number" step="0.1" style="width:80px"></label><br>
+<label>پیام همگانی <input id="m" style="width:60%"></label><button onclick="sv()">ذخیره</button>
+<h3>بازیکنان</h3><div class="w"><table id="t"></table></div></div>
+<script>
+let pw=sessionStorage.pw||'';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const A=async(k,b={})=>{const r=await fetch('/api/admin/'+k,{method:'POST',headers:{'x-admin':pw,'content-type':'application/json'},body:JSON.stringify(b)});if(!r.ok){alert((await r.json()).e);throw 0}return r.json()};
+async function go(){pw=document.getElementById('pw').value||pw;const d=await A('list');sessionStorage.pw=pw;lg.hidden=true;ap.hidden=false;rate.value=d.cfg.rate;cost.value=d.cfg.cost;m.value=d.cfg.msg;
+t.innerHTML='<tr><th>نام<th>قبیله<th>طلا<th>جام<th>ساختمان<th></tr>'+d.players.map(p=>`<tr><td>${esc(p.name)}<td>${esc(p.clan)}<td>${p.gold}<td>${p.tr}<td>${p.n}<td><button onclick="ac('give','${p.id}')">+طلا</button><button onclick="ac('ban','${p.id}')">${p.banned?'آزاد':'مسدود'}</button><button onclick="ac('del','${p.id}')">حذف</button>`).join('')}
+async function ac(k,id){const g=k=='give'?+prompt('چقدر طلا بدهم؟','1000'):0;if(k=='del'&&!confirm('حذف شود؟'))return;await A(k,{id,gold:g});go()}
+async function sv(){await A('cfg',{rate:rate.value,cost:cost.value,msg:m.value});alert('ذخیره شد')}
+if(pw)go().catch(()=>{});
+</script></html>
